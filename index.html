@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hausaufgaben</title>
+<meta name="description" content="Hausaufgaben eintragen, abhaken und nichts mehr vergessen.">
+<meta name="theme-color" content="#4f46e5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Hausaufgaben">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="vocab.css">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>
+  :root {
+    --bg: #f4f5fb;
+    --card: #ffffff;
+    --text: #1f2333;
+    --muted: #6b7085;
+    --line: #e4e6f0;
+    --accent: #4f46e5;
+    --accent-soft: #eef0ff;
+    --danger: #dc2626;
+    --danger-soft: #fdecec;
+    --ok: #16a34a;
+    --radius: 16px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12131a;
+      --card: #1d1f2a;
+      --text: #eceef7;
+      --muted: #9a9fb5;
+      --line: #2c2f3d;
+      --accent: #8b85ff;
+      --accent-soft: #262747;
+      --danger: #f87171;
+      --danger-soft: #3a1f24;
+      --ok: #4ade80;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font: 17px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    padding: calc(var(--safe-top) + 12px) 16px calc(var(--safe-bottom) + 160px);
+    max-width: 640px; margin: 0 auto; min-height: 100vh;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+
+  header { display: flex; align-items: flex-end; justify-content: space-between; margin: 8px 0 18px; }
+  h1 { font-size: 32px; line-height: 1.1; margin: 0; letter-spacing: -0.5px; }
+  .subtitle { color: var(--muted); margin-top: 4px; font-size: 15px; }
+
+  .group { margin-bottom: 22px; }
+  .group h2 {
+    font-size: 14px; text-transform: uppercase; letter-spacing: .6px;
+    color: var(--muted); margin: 0 4px 8px; font-weight: 600;
+  }
+  .group.overdue h2 { color: var(--danger); }
+
+  .item {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--card); border-radius: var(--radius);
+    padding: 12px 14px; margin-bottom: 8px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.05);
+    border-left: 6px solid var(--subject, var(--accent));
+  }
+  .group.overdue .item { background: var(--danger-soft); }
+  .check {
+    flex: none; width: 30px; height: 30px; border-radius: 50%;
+    border: 2.5px solid var(--subject, var(--accent)); background: transparent;
+    display: grid; place-items: center; padding: 0;
+  }
+  .check svg { width: 16px; height: 16px; opacity: 0; transform: scale(.4); transition: .2s; }
+  .item.done .check { background: var(--subject, var(--accent)); }
+  .item.done .check svg { opacity: 1; transform: scale(1); }
+  .item.done .text { text-decoration: line-through; color: var(--muted); }
+  .body { flex: 1; min-width: 0; background: none; border: 0; text-align: left; padding: 0; }
+  .subject { font-size: 13px; font-weight: 700; color: var(--subject, var(--accent)); }
+  .text {
+    overflow-wrap: anywhere; white-space: pre-wrap;
+    display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .item.pop { animation: pop .35s ease; }
+  @keyframes pop { 50% { transform: scale(1.03); } }
+
+  .empty { text-align: center; color: var(--muted); padding: 60px 20px 20px; }
+  .empty .big { font-size: 56px; }
+
+  .done-toggle {
+    width: 100%; background: none; border: 0; color: var(--muted);
+    padding: 10px; font-size: 15px;
+  }
+  .clear-done {
+    display: block; margin: 4px auto 0; background: none; border: 0;
+    color: var(--danger); font-size: 15px; padding: 8px;
+  }
+
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 2;
+    display: flex; justify-content: center; gap: 8px;
+    background: color-mix(in srgb, var(--card) 88%, transparent);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid var(--line);
+    padding: 6px 12px calc(var(--safe-bottom) + 6px);
+  }
+  .tabbar button {
+    flex: 1; max-width: 200px; background: none; border: 0; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    font-size: 12px; font-weight: 600; padding: 4px;
+  }
+  .tabbar button span { font-size: 22px; filter: grayscale(1); opacity: .6; }
+  .tabbar button.sel { color: var(--accent); }
+  .tabbar button.sel span { filter: none; opacity: 1; }
+
+  .fab {
+    position: fixed; left: 50%; transform: translateX(-50%); z-index: 1;
+    bottom: calc(var(--safe-bottom) + 76px); white-space: nowrap;
+    background: var(--accent); color: #fff; border: 0; border-radius: 999px;
+    padding: 16px 28px; font-size: 18px; font-weight: 600;
+    box-shadow: 0 8px 24px rgba(79,70,229,.35);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .fab span { font-size: 24px; line-height: 0; }
+
+  /* Bottom sheet */
+  .backdrop, .sheet { z-index: 5; }
+  .backdrop {
+    position: fixed; inset: 0; background: rgba(10,12,20,.45);
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 640px;
+    background: var(--card); border-radius: 22px 22px 0 0;
+    padding: 18px 18px calc(var(--safe-bottom) + 18px);
+    transform: translateY(105%); transition: transform .25s ease;
+    max-height: 92vh; overflow-y: auto;
+  }
+  .open .backdrop { opacity: 1; pointer-events: auto; }
+  .open .sheet { transform: none; }
+  .sheet h3 { margin: 0 0 14px; font-size: 20px; }
+  .label { font-size: 14px; font-weight: 600; color: var(--muted); margin: 14px 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    border: 2px solid var(--line); background: var(--card);
+    border-radius: 999px; padding: 7px 13px; font-size: 15px;
+  }
+  .chip.sel { border-color: var(--c, var(--accent)); background: var(--c, var(--accent)); color: #fff; font-weight: 600; }
+  textarea, input[type=date] {
+    width: 100%; border: 2px solid var(--line); border-radius: 12px;
+    background: var(--bg); padding: 12px; font-size: 17px;
+  }
+  textarea { min-height: 84px; resize: vertical; }
+  textarea:focus, input:focus { outline: none; border-color: var(--accent); }
+  .row { display: flex; gap: 10px; margin-top: 20px; }
+  .btn {
+    flex: 1; border: 0; border-radius: 14px; padding: 14px; font-size: 17px; font-weight: 600;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn.danger { background: var(--danger-soft); color: var(--danger); flex: none; padding: 14px 18px; }
+  .btn:disabled { opacity: .45; }
+
+  .hint {
+    background: var(--accent-soft); border-radius: var(--radius); padding: 14px 16px;
+    margin-bottom: 20px; font-size: 15px; display: flex; gap: 10px; align-items: flex-start;
+  }
+  .hint button { margin-left: auto; background: none; border: 0; color: var(--muted); font-size: 20px; line-height: 1; padding: 0 2px; }
+  .share-icon { display: inline-block; vertical-align: -3px; width: 16px; height: 18px; }
+
+  /* Fotos / Arbeitsblätter */
+  .clip { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .camera-btn {
+    width: 100%; border: 2px dashed var(--line); background: var(--bg); border-radius: 12px;
+    padding: 12px; font-size: 16px; font-weight: 600; color: var(--accent);
+  }
+  #cameraInput { display: none; }
+  .photos { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+  .photo { display: flex; gap: 10px; align-items: center; background: var(--bg); border-radius: 12px; padding: 8px; }
+  .photo img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; flex: none; background: var(--line); }
+  .photo .actions { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .photo .ocr {
+    border: 0; border-radius: 10px; padding: 8px 10px; font-size: 15px; font-weight: 600;
+    background: var(--accent-soft); color: var(--accent); text-align: left;
+  }
+  .photo .ocr:disabled { opacity: .7; }
+  .photo .status { font-size: 13px; color: var(--muted); }
+  .photo .remove { flex: none; border: 0; background: none; color: var(--danger); font-size: 22px; padding: 4px 8px; }
+  .progress { height: 4px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .progress div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+
+  .viewer {
+    position: fixed; inset: 0; background: #000; z-index: 10;
+    overflow: auto; display: none; -webkit-overflow-scrolling: touch;
+  }
+  .viewer.show { display: block; }
+  .viewer img { width: 100%; height: auto; display: block; margin-top: calc(var(--safe-top) + 56px); }
+  .viewer button {
+    position: fixed; top: calc(var(--safe-top) + 10px); right: 14px;
+    background: rgba(255,255,255,.18); color: #fff; border: 0; border-radius: 999px;
+    padding: 8px 16px; font-size: 16px; font-weight: 600; backdrop-filter: blur(8px);
+  }
+</style>
+</head>
+<body>
+<div data-view-name="homework">
+<header>
+  <div>
+    <h1>Hausaufgaben</h1>
+    <div class="subtitle" id="summary"></div>
+  </div>
+</header>
+
+<div id="installHint" class="hint" hidden>
+  <div>
+    📱 <b>Tipp:</b> Tippe unten auf
+    <svg class="share-icon" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 11V1M4.5 4.5 8 1l3.5 3.5M5 7H3v10h10V7h-2"/></svg>
+    <b>Teilen</b> und dann auf <b>„Zum Home-Bildschirm“</b>. Dann hast du die Hausaufgaben als App.
+  </div>
+  <button id="closeHint" aria-label="Hinweis schließen">×</button>
+</div>
+
+<main id="list"></main>
+
+<button class="fab" id="addBtn"><span>＋</span> Neue Hausaufgabe</button>
+</div>
+
+<div data-view-name="vocab" hidden>
+  <header>
+    <div>
+      <h1>Vokabeln</h1>
+      <div class="subtitle" id="vocabSummary"></div>
+    </div>
+  </header>
+  <main id="vocabLists"></main>
+  <button class="fab" id="vocabAddBtn"><span>＋</span> Neue Vokabelliste</button>
+</div>
+
+<nav class="tabbar">
+  <button data-tab="homework"><span>📚</span>Aufgaben</button>
+  <button data-tab="vocab"><span>🗣️</span>Vokabeln</button>
+</nav>
+
+<div id="sheetWrap">
+  <div class="backdrop" id="backdrop"></div>
+  <form class="sheet" id="sheet" autocomplete="off">
+    <h3 id="sheetTitle">Neue Hausaufgabe</h3>
+    <div class="label">Fach</div>
+    <div class="chips" id="subjects"></div>
+    <div class="label">Was ist zu tun?</div>
+    <textarea id="task" placeholder="z. B. Buch S. 42, Nr. 3 und 4" enterkeyhint="done"></textarea>
+    <div class="label">Arbeitsblatt</div>
+    <div class="photos" id="photos"></div>
+    <button type="button" class="camera-btn" id="cameraBtn">📷 Arbeitsblatt fotografieren</button>
+    <input type="file" id="cameraInput" accept="image/*">
+    <div class="label">Bis wann?</div>
+    <div class="chips" id="quickDates"></div>
+    <input type="date" id="due" style="margin-top:10px">
+    <div class="row">
+      <button type="button" class="btn danger" id="deleteBtn" hidden>Löschen</button>
+      <button type="button" class="btn" id="cancelBtn">Abbrechen</button>
+      <button type="submit" class="btn primary" id="saveBtn">Speichern</button>
+    </div>
+  </form>
+</div>
+
+<div class="viewer" id="viewer">
+  <button type="button" id="viewerClose">Fertig</button>
+  <img id="viewerImg" alt="Arbeitsblatt">
+</div>
+
+<script>
+(() => {
+  const STORE_KEY = 'hausaufgaben.v1';
+  const HINT_KEY = 'hausaufgaben.hintClosed';
+
+  const SUBJECTS = [
+    ['Deutsch', '#e11d48'], ['Mathe', '#2563eb'], ['Englisch', '#7c3aed'],
+    ['Französisch', '#0891b2'], ['Spanisch', '#ea580c'],
+    ['Sachkunde', '#16a34a'], ['Biologie', '#15803d'], ['Physik', '#0d9488'],
+    ['Chemie', '#9333ea'], ['Geschichte', '#b45309'], ['Erdkunde', '#65a30d'],
+    ['Politik', '#475569'], ['Religion/Ethik', '#c026d3'], ['Kunst', '#db2777'],
+    ['Musik', '#d97706'], ['Informatik', '#0284c7'], ['Sonstiges', '#64748b'],
+  ];
+  const colorOf = name => (SUBJECTS.find(s => s[0] === name) || [, '#64748b'])[1];
+
+  // ---------- Daten ----------
+  let items = [];
+  try { items = JSON.parse(localStorage.getItem(STORE_KEY)) || []; } catch { items = []; }
+  const save = () => localStorage.setItem(STORE_KEY, JSON.stringify(items));
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  // ---------- Fotos (IndexedDB, weil Bilder zu groß für localStorage sind) ----------
+  const photoDb = new Promise((resolve, reject) => {
+    const req = indexedDB.open('hausaufgaben', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('photos');
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  const photoTx = (mode, fn) => photoDb.then(db => new Promise((resolve, reject) => {
+    const tx = db.transaction('photos', mode);
+    const req = fn(tx.objectStore('photos'));
+    tx.oncomplete = () => resolve(req && req.result);
+    tx.onerror = () => reject(tx.error);
+  }));
+  const putPhoto = (id, blob) => photoTx('readwrite', s => s.put(blob, id));
+  const getPhoto = id => photoTx('readonly', s => s.get(id));
+  const deletePhotos = ids => ids && ids.length
+    ? photoTx('readwrite', s => { ids.forEach(id => s.delete(id)); }).catch(() => {})
+    : Promise.resolve();
+
+  const urlCache = new Map();
+  async function photoUrl(id) {
+    if (!urlCache.has(id)) {
+      const blob = await getPhoto(id);
+      urlCache.set(id, blob ? URL.createObjectURL(blob) : '');
+    }
+    return urlCache.get(id);
+  }
+
+  // Foto verkleinern, damit es schnell geht und wenig Speicher braucht
+  function shrinkImage(file, max = 2000) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * scale);
+        c.height = Math.round(img.naturalHeight * scale);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob(b => b ? resolve(b) : reject(new Error('Bild konnte nicht gespeichert werden')), 'image/jpeg', 0.85);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Bild konnte nicht geladen werden')); };
+      img.src = url;
+    });
+  }
+
+  // ---------- Texterkennung (OCR, läuft komplett auf dem Gerät) ----------
+  let ocrWorker = null;
+  let ocrLangs = null;
+  let ocrProgress = () => {};
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src; s.onload = resolve; s.onerror = () => reject(new Error('Texterkennung konnte nicht geladen werden'));
+      document.head.appendChild(s);
+    });
+  }
+  async function getOcrWorker(langs = 'deu') {
+    if (ocrWorker && ocrLangs !== langs) {
+      // andere Sprache gewünscht: alten Worker beenden
+      ocrWorker.then(w => w.terminate()).catch(() => {});
+      ocrWorker = null;
+    }
+    if (!ocrWorker) {
+      ocrLangs = langs;
+      ocrWorker = (async () => {
+        if (!window.Tesseract) await loadScript('vendor/ocr/tesseract.min.js');
+        const abs = p => new URL(p, location.href).href;
+        return Tesseract.createWorker(langs.split('+'), 1, {
+          workerPath: abs('vendor/ocr/worker.min.js'),
+          corePath: abs('vendor/ocr/core'),
+          langPath: abs('vendor/ocr/lang'),
+          logger: m => ocrProgress(m),
+        });
+      })();
+      ocrWorker.catch(() => { ocrWorker = null; });
+    }
+    return ocrWorker;
+  }
+  // Liefert das komplette Ergebnis inkl. Wörter mit Position (für Vokabel-Spalten)
+  async function recognizeData(blob, langs, onProgress) {
+    ocrProgress = onProgress || (() => {});
+    const worker = await getOcrWorker(langs);
+    const { data } = await worker.recognize(blob);
+    return data;
+  }
+  async function recognize(blob, onProgress) {
+    return cleanOcrText((await recognizeData(blob, 'deu', onProgress)).text);
+  }
+  function cleanOcrText(t) {
+    return t
+      .replace(/[ \t]+/g, ' ')
+      .split('\n').map(l => l.trim())
+      .filter(l => l.replace(/[^\p{L}\p{N}]/gu, '').length >= 2) // Rauschen wie "|" oder "—" entfernen
+      .join('\n')
+      .trim();
+  }
+
+  // ---------- Datum ----------
+  const pad = n => String(n).padStart(2, '0');
+  const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+  const addDays = (d, n) => { const r = new Date(d); r.setDate(r.getDate() + n); return r; };
+  const nextSchoolDay = from => {
+    let d = addDays(from, 1);
+    while (d.getDay() === 0 || d.getDay() === 6) d = addDays(d, 1);
+    return d;
+  };
+  const dayDiff = s => Math.round((parse(s) - today()) / 86400000);
+  const WEEKDAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+  const longLabel = s => { const d = parse(s); return `${WEEKDAYS[d.getDay()]}, ${d.getDate()}.${d.getMonth() + 1}.`; };
+  const groupLabel = s => {
+    const n = dayDiff(s);
+    if (n < 0) return 'Überfällig';
+    if (n === 0) return 'Heute';
+    if (n === 1) return 'Morgen';
+    if (n === 2) return 'Übermorgen';
+    return longLabel(s);
+  };
+
+  // ---------- Anzeige ----------
+  const $ = id => document.getElementById(id);
+  let showDone = false;
+
+  const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const checkSvg = '<svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5 6.5 12 13 4.5"/></svg>';
+
+  const itemHtml = it => `
+    <div class="item${it.done ? ' done' : ''}" data-id="${it.id}" style="--subject:${colorOf(it.subject)}">
+      <button class="check" data-act="toggle" aria-label="${it.done ? 'Wieder offen' : 'Erledigt'}">${checkSvg}</button>
+      <button class="body" data-act="edit">
+        <div class="subject">${esc(it.subject)}${it.done ? '' : ` · ${esc(longLabel(it.due))}`}</div>
+        <div class="text">${esc(it.text || '')}</div>
+        ${it.photos && it.photos.length ? `<div class="clip">📎 ${it.photos.length === 1 ? 'Arbeitsblatt' : `${it.photos.length} Arbeitsblätter`}</div>` : ''}
+      </button>
+    </div>`;
+
+  function render() {
+    const open = items.filter(i => !i.done).sort((a, b) => a.due.localeCompare(b.due) || a.created - b.created);
+    const done = items.filter(i => i.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
+
+    const dueSoon = open.filter(i => dayDiff(i.due) <= 1).length;
+    $('summary').textContent = open.length === 0
+      ? 'Alles erledigt 🎉'
+      : `${open.length} offen${dueSoon ? ` · ${dueSoon} bis morgen` : ''}`;
+
+    let html = '';
+    if (open.length === 0) {
+      html += `<div class="empty"><div class="big">${done.length ? '🎉' : '📚'}</div>
+        <p>${done.length ? 'Super, alles erledigt!' : 'Noch keine Hausaufgaben eingetragen.'}</p></div>`;
+    }
+
+    const groups = new Map();
+    for (const it of open) {
+      const key = dayDiff(it.due) < 0 ? 'overdue' : it.due;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(it);
+    }
+    for (const [key, list] of groups) {
+      html += `<section class="group${key === 'overdue' ? ' overdue' : ''}">
+        <h2>${esc(key === 'overdue' ? 'Überfällig' : groupLabel(key))}</h2>
+        ${list.map(itemHtml).join('')}</section>`;
+    }
+
+    if (done.length) {
+      html += `<button class="done-toggle" id="doneToggle">${showDone ? '▾' : '▸'} Erledigt (${done.length})</button>`;
+      if (showDone) {
+        html += `<section class="group">${done.map(itemHtml).join('')}</section>
+          <button class="clear-done" id="clearDone">Erledigte löschen</button>`;
+      }
+    }
+    $('list').innerHTML = html;
+  }
+
+  $('list').addEventListener('click', e => {
+    if (e.target.closest('#doneToggle')) { showDone = !showDone; render(); return; }
+    if (e.target.closest('#clearDone')) {
+      if (confirm('Alle erledigten Hausaufgaben löschen?')) {
+        deletePhotos(items.filter(i => i.done).flatMap(i => i.photos || []));
+        items = items.filter(i => !i.done); save(); render();
+      }
+      return;
+    }
+    const btn = e.target.closest('[data-act]');
+    if (!btn) return;
+    const id = btn.closest('.item').dataset.id;
+    const it = items.find(i => i.id === id);
+    if (!it) return;
+    if (btn.dataset.act === 'toggle') {
+      it.done = !it.done;
+      it.doneAt = it.done ? Date.now() : null;
+      save(); render();
+      if (it.done && navigator.vibrate) navigator.vibrate(15);
+      const el = document.querySelector(`.item[data-id="${id}"]`);
+      if (el) el.classList.add('pop');
+    } else {
+      openSheet(it);
+    }
+  });
+
+  // ---------- Eingabe ----------
+  let editing = null;
+  let subject = null;
+
+  $('subjects').innerHTML = SUBJECTS.map(([n, c]) =>
+    `<button type="button" class="chip" data-subject="${esc(n)}" style="--c:${c}">${esc(n)}</button>`).join('');
+  $('subjects').addEventListener('click', e => {
+    const b = e.target.closest('[data-subject]');
+    if (!b) return;
+    subject = b.dataset.subject;
+    updateSheet();
+  });
+
+  const quick = () => {
+    const t = today();
+    let mon = addDays(t, 1);
+    while (mon.getDay() !== 1) mon = addDays(mon, 1);
+    return [['Morgen', addDays(t, 1)], ['Nächster Schultag', nextSchoolDay(t)], ['Nächster Montag', mon]]
+      .filter((q, i, arr) => arr.findIndex(x => iso(x[1]) === iso(q[1])) === i);
+  };
+  $('quickDates').addEventListener('click', e => {
+    const b = e.target.closest('[data-date]');
+    if (!b) return;
+    $('due').value = b.dataset.date;
+    updateSheet();
+  });
+  $('due').addEventListener('change', updateSheet);
+  $('task').addEventListener('input', updateSheet);
+
+  function updateSheet() {
+    document.querySelectorAll('#subjects .chip').forEach(c => c.classList.toggle('sel', c.dataset.subject === subject));
+    $('quickDates').innerHTML = quick().map(([l, d]) =>
+      `<button type="button" class="chip${$('due').value === iso(d) ? ' sel' : ''}" data-date="${iso(d)}">${l}</button>`).join('');
+    $('saveBtn').disabled = !subject || !$('due').value;
+  }
+
+  // Fotos im Eingabefenster
+  let sheetPhotos = [];   // aktuelle Liste
+  let addedPhotos = [];   // in diesem Fenster neu aufgenommen
+
+  async function renderPhotos() {
+    const box = $('photos');
+    const ids = sheetPhotos.slice();
+    const urls = await Promise.all(ids.map(photoUrl));
+    box.innerHTML = ids.map((id, i) => `
+      <div class="photo" data-photo="${id}">
+        <img src="${urls[i]}" alt="Arbeitsblatt ${i + 1}" data-view>
+        <div class="actions">
+          <button type="button" class="ocr" data-ocr>🔤 Text übernehmen</button>
+          <div class="status" hidden></div>
+          <div class="progress" hidden><div></div></div>
+        </div>
+        <button type="button" class="remove" data-remove aria-label="Foto entfernen">×</button>
+      </div>`).join('');
+    $('cameraBtn').textContent = ids.length ? '📷 Weitere Seite fotografieren' : '📷 Arbeitsblatt fotografieren';
+  }
+
+  $('cameraBtn').addEventListener('click', () => $('cameraInput').click());
+  $('cameraInput').addEventListener('change', async e => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    $('cameraBtn').disabled = true;
+    $('cameraBtn').textContent = '⏳ Foto wird gespeichert …';
+    try {
+      const blob = await shrinkImage(file);
+      const id = 'p' + uid();
+      await putPhoto(id, blob);
+      sheetPhotos.push(id);
+      addedPhotos.push(id);
+    } catch (err) {
+      alert(err.message || 'Das Foto konnte nicht gespeichert werden.');
+    }
+    $('cameraBtn').disabled = false;
+    await renderPhotos();
+  });
+
+  $('photos').addEventListener('click', async e => {
+    const row = e.target.closest('.photo');
+    if (!row) return;
+    const id = row.dataset.photo;
+    if (e.target.closest('[data-view]')) {
+      $('viewerImg').src = await photoUrl(id);
+      $('viewer').classList.add('show');
+    } else if (e.target.closest('[data-remove]')) {
+      sheetPhotos = sheetPhotos.filter(p => p !== id);
+      renderPhotos();
+    } else if (e.target.closest('[data-ocr]')) {
+      const btn = row.querySelector('[data-ocr]');
+      const status = row.querySelector('.status');
+      const bar = row.querySelector('.progress');
+      btn.disabled = true;
+      status.hidden = false; bar.hidden = false;
+      status.textContent = 'Texterkennung wird geladen …';
+      try {
+        const text = await recognize(await getPhoto(id), m => {
+          if (m.status === 'recognizing text') {
+            status.textContent = 'Text wird erkannt …';
+            bar.firstElementChild.style.width = Math.round(m.progress * 100) + '%';
+          }
+        });
+        if (text) {
+          const cur = $('task').value.trim();
+          $('task').value = cur ? `${cur}\n\n${text}` : text;
+          updateSheet();
+          status.textContent = '✅ Text übernommen. Du kannst ihn oben noch anpassen.';
+        } else {
+          status.textContent = 'Kein Text gefunden. Tipp: gerade von oben und bei gutem Licht fotografieren.';
+        }
+      } catch (err) {
+        status.textContent = '⚠️ ' + (err.message || 'Texterkennung fehlgeschlagen.');
+      }
+      bar.hidden = true;
+      btn.disabled = false;
+    }
+  });
+  $('viewerClose').addEventListener('click', () => $('viewer').classList.remove('show'));
+
+  function openSheet(it) {
+    editing = it || null;
+    subject = it ? it.subject : null;
+    sheetPhotos = it && it.photos ? it.photos.slice() : [];
+    addedPhotos = [];
+    renderPhotos();
+    $('task').value = it ? it.text : '';
+    $('due').value = it ? it.due : iso(nextSchoolDay(today()));
+    $('sheetTitle').textContent = it ? 'Hausaufgabe bearbeiten' : 'Neue Hausaufgabe';
+    $('deleteBtn').hidden = !it;
+    updateSheet();
+    document.body.classList.add('open');
+  }
+  function closeSheet() {
+    document.body.classList.remove('open');
+    document.activeElement && document.activeElement.blur();
+  }
+
+  function cancelSheet() {
+    deletePhotos(addedPhotos); // neu aufgenommene, aber nicht gespeicherte Fotos wegwerfen
+    addedPhotos = [];
+    closeSheet();
+  }
+
+  $('addBtn').addEventListener('click', () => openSheet());
+  $('cancelBtn').addEventListener('click', cancelSheet);
+  $('backdrop').addEventListener('click', cancelSheet);
+  $('deleteBtn').addEventListener('click', () => {
+    if (editing && confirm('Diese Hausaufgabe löschen?')) {
+      deletePhotos([...(editing.photos || []), ...addedPhotos]);
+      addedPhotos = [];
+      items = items.filter(i => i.id !== editing.id);
+      save(); render(); closeSheet();
+    }
+  });
+  $('task').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('sheet').requestSubmit(); }
+  });
+  $('sheet').addEventListener('submit', e => {
+    e.preventDefault();
+    if (!subject || !$('due').value) return;
+    const text = $('task').value.trim();
+    const photos = sheetPhotos.slice();
+    if (editing) {
+      deletePhotos((editing.photos || []).filter(p => !photos.includes(p)));
+      Object.assign(editing, { subject, text, due: $('due').value, photos });
+    } else {
+      items.push({ id: uid(), subject, text, due: $('due').value, done: false, created: Date.now(), photos });
+    }
+    deletePhotos(addedPhotos.filter(p => !photos.includes(p)));
+    addedPhotos = [];
+    save(); render(); closeSheet();
+  });
+
+  // ---------- Hinweis "Zum Home-Bildschirm" ----------
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  if (isIOS && !standalone && !localStorage.getItem(HINT_KEY)) $('installHint').hidden = false;
+  $('closeHint').addEventListener('click', () => {
+    $('installHint').hidden = true;
+    localStorage.setItem(HINT_KEY, '1');
+  });
+
+  // Neu zeichnen, wenn die App am nächsten Tag wieder geöffnet wird
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+
+  render();
+
+  // Gemeinsame Hilfsfunktionen für den Vokabeltrainer (vocab.js)
+  window.HA = { shrinkImage, recognizeData, esc, uid };
+
+  // ---------- Navigation ----------
+  const VIEW_KEY = 'hausaufgaben.view';
+  function showView(name) {
+    document.querySelectorAll('[data-view-name]').forEach(v => { v.hidden = v.dataset.viewName !== name; });
+    document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('sel', b.dataset.tab === name));
+    localStorage.setItem(VIEW_KEY, name);
+    window.scrollTo(0, 0);
+  }
+  document.querySelector('.tabbar').addEventListener('click', e => {
+    const b = e.target.closest('[data-tab]');
+    if (b) showView(b.dataset.tab);
+  });
+  showView(localStorage.getItem(VIEW_KEY) === 'vocab' ? 'vocab' : 'homework');
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
+</script>
+<script src="vocab.js"></script>
+</body>
+</html>
