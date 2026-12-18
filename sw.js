@@ -1,7 +1,7 @@
 // Sorgt dafür, dass die App auch ohne Internet startet.
 // Bei Änderungen an der App die Versionsnummer erhöhen.
-const CACHE = 'hausaufgaben-v2';
-const FILES = ['./', './index.html', './manifest.json', './vocab.js', './vocab.css', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'vokabeln-v3';
+const FILES = ['./', './index.html', './manifest.json', './vocab.js', './vocab-parse.js', './vocab.css', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

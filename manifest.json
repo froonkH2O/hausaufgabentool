@@ -1,7 +1,7 @@
 {
-  "name": "Hausaufgaben",
-  "short_name": "Hausaufgaben",
-  "description": "Hausaufgaben eintragen, abhaken und nichts mehr vergessen.",
+  "name": "Vokabeltrainer",
+  "short_name": "Vokabeln",
+  "description": "Vokabelseiten fotografieren und in zufälliger Reihenfolge abfragen.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",
